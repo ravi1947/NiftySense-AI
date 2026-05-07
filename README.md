@@ -297,47 +297,75 @@ historical_accuracy_weight = 0.15 # Past prediction accuracy
 
 ## 🏃 Running the Application
 
-### Streamlit Dashboard (Primary UI)
+### Option 1 — One-command startup (easiest)
 
 ```bash
-# Activate virtual environment first
-source venv/bin/activate
-
-# Start the dashboard
-streamlit run dashboard/app.py
-
-# Or with custom port
-streamlit run dashboard/app.py --server.port 8502
-```
-
-**URL:** http://localhost:8501
-
-### FastAPI Backend + HTML Frontend
-
-```bash
-# Terminal 1: Start the API server
-source venv/bin/activate
-python -m src.api.main
-# or
-uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
-
-# Terminal 2: Serve the frontend (any static file server)
-cd frontend
-python -m http.server 3000
-```
-
-**API:** http://localhost:8000  
-**API Docs (Swagger):** http://localhost:8000/docs  
-**Frontend:** http://localhost:3000
-
-### Run Both Together (Using the script)
-
-```bash
+cd "/Users/ravishankar/AI/Stock Analysis & Trading - Powered By AI"
 chmod +x run_app.sh
 ./run_app.sh
 ```
 
+This script automatically creates the virtual environment, installs dependencies, and starts the dashboard.
+
 ---
+
+### Option 2 — Manual startup (Streamlit Dashboard)
+
+```bash
+# Step 1: Navigate to project folder
+cd "/Users/ravishankar/AI/Stock Analysis & Trading - Powered By AI"
+
+# Step 2: Activate the virtual environment
+source .venv/bin/activate          # macOS / Linux
+# .venv\Scripts\activate           # Windows
+
+# Step 3: Start the dashboard
+streamlit run dashboard/app.py --server.port 8501
+```
+
+Open **http://localhost:8501** in your browser.
+
+---
+
+### Option 3 — Run Dashboard + API Backend together
+
+**Terminal 1 — Streamlit Dashboard:**
+```bash
+cd "/Users/ravishankar/AI/Stock Analysis & Trading - Powered By AI"
+source .venv/bin/activate
+streamlit run dashboard/app.py --server.port 8501
+```
+
+**Terminal 2 — FastAPI Backend:**
+```bash
+cd "/Users/ravishankar/AI/Stock Analysis & Trading - Powered By AI"
+source .venv/bin/activate
+python -m uvicorn src.api.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+**Terminal 3 — HTML Frontend (optional):**
+```bash
+cd "/Users/ravishankar/AI/Stock Analysis & Trading - Powered By AI/frontend"
+python -m http.server 3000
+```
+
+---
+
+### 📋 Quick Reference — URLs
+
+| Interface | URL | Description |
+|-----------|-----|-------------|
+| 🎯 Streamlit Dashboard | http://localhost:8501 | Main AI-powered dashboard |
+| ⚡ FastAPI Backend | http://localhost:8000 | REST API server |
+| 📄 Swagger API Docs | http://localhost:8000/docs | Interactive API documentation |
+| 🌐 HTML Frontend | http://localhost:3000 | Standalone web frontend |
+
+### 🛑 To Stop the Application
+
+Press `Ctrl + C` in the terminal where the app is running.
+
+---
+
 
 ## 📁 Project Structure
 
