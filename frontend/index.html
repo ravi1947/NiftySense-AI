@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NiftySense AI</title>
+    <meta name="description"
+        content="NiftySense AI - Multi-agent system for NIFTY 50 analysis with predictions, technical analysis, and trading insights">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>📈 NiftySense AI</h1>
+                <p class="logo-sub">Multi-Agent Analyzer</p>
+            </div>
+
+            <nav id="main-nav">
+                <a href="#" class="nav-link active" data-tab="analysis">📊 Analysis</a>
+                <a href="#" class="nav-link" data-tab="agentic">🤖 Agentic</a>
+                <a href="#" class="nav-link" data-tab="rules">⚙️ Trading Rules</a>
+                <a href="#" class="nav-link" data-tab="learning">📚 Learning</a>
+                <a href="#" class="nav-link" data-tab="journal">📔 Journal</a>
+            </nav>
+
+            <!-- Analysis Settings (shown when Analysis tab active) -->
+            <div id="sidebar-settings" class="sidebar-settings">
+                <h3>⚙️ Settings</h3>
+
+                <div class="setting-group">
+                    <label>Analysis Mode</label>
+                    <div class="radio-group">
+                        <label class="radio-option active">
+                            <input type="radio" name="mode" value="rule_based" checked>
+                            <span>📋 Rule-Based</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="mode" value="llm">
+                            <span>🤖 LLM-Powered</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="mode" value="hybrid">
+                            <span>🔀 Hybrid</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- LLM Config (hidden for rule_based) -->
+                <div id="llm-config" class="setting-group" style="display:none;">
+                    <label>LLM Provider</label>
+                    <select id="llm-provider">
+                        <option value="google_gemini">Google Gemini</option>
+                        <option value="openai">OpenAI</option>
+                        <option value="groq">Groq</option>
+                    </select>
+                    <label>API Key</label>
+                    <input type="password" id="api-key" placeholder="Enter API key">
+                </div>
+
+                <div class="setting-group">
+                    <button class="btn-secondary" onclick="refreshData()">🔄 Refresh Data</button>
+                    <button class="btn-primary" id="run-analysis-btn" onclick="runAnalysis()">📊 Run Full
+                        Analysis</button>
+                </div>
+
+                <div id="mode-indicator" class="mode-indicator">
+                    📋 Using configurable trading rules
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <span id="username-display">Guest</span>
+                <button id="logout-btn" onclick="logout()">Logout</button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header>
+                <h1 class="main-header">🎯 NiftySense AI</h1>
+                <div class="disclaimer">
+                    ⚠️ <strong>DISCLAIMER:</strong> This tool is for educational and analytical purposes only.
+                    It does not constitute financial advice.
+                </div>
+            </header>
+
+            <!-- ============ ANALYSIS TAB ============ -->
+            <div id="tab-analysis" class="tab-content active">
+
+                <!-- Market Overview Section -->
+                <section class="section">
+                    <h2 class="section-title">📈 Market Overview</h2>
+                    <div class="metrics-row" id="market-overview-row1">
+                        <div class="metric-card">
+                            <div class="metric-label">NIFTY 50</div>
+                            <div class="metric-value" id="nifty-price">--</div>
+                            <div class="metric-delta" id="nifty-change">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Week Change</div>
+                            <div class="metric-value" id="week-change">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Month Change</div>
+                            <div class="metric-value" id="month-change">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">YTD Change</div>
+                            <div class="metric-value" id="ytd-change">--</div>
+                        </div>
+                    </div>
+                    <div class="metrics-row" id="market-overview-row2">
+                        <div class="metric-card">
+                            <div class="metric-label">52W High</div>
+                            <div class="metric-value" id="high-52w">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">52W Low</div>
+                            <div class="metric-value" id="low-52w">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Volatility</div>
+                            <div class="metric-value" id="volatility">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Today's Volume</div>
+                            <div class="metric-value" id="volume-rel">--</div>
+                            <div class="metric-delta" id="volume-interp">--</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Market Regime / Context -->
+                <section class="section" id="market-context-section">
+                    <!-- Warnings inserted here dynamically -->
+                    <div id="market-warnings"></div>
+
+                    <div class="metrics-row" id="regime-row">
+                        <div class="metric-card">
+                            <div class="metric-label">Market Regime</div>
+                            <div class="metric-value" id="market-regime">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">ADX (Trend Strength)</div>
+                            <div class="metric-value" id="adx-value">--</div>
+                            <div class="metric-delta" id="adx-trend">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Position Sizing</div>
+                            <div class="metric-value" id="position-size">--</div>
+                            <div class="metric-delta" id="position-label">--</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-label">Monthly Expiry</div>
+                            <div class="metric-value" id="expiry-days">--</div>
+                            <div class="metric-delta" id="expiry-date">--</div>
+                        </div>
+                    </div>
+                    <div id="strategy-caption" class="strategy-caption"></div>
+                    <div id="regime-warnings"></div>
+                </section>
+
+                <hr class="divider">
+
+                <!-- Analysis Results (shown after running analysis) -->
+                <div id="analysis-results" style="display:none;">
+
+                    <!-- Confluence Score -->
+                    <section class="section" id="confluence-section"></section>
+
+                    <!-- Trade Quality & Strategy -->
+                    <section class="section" id="trade-quality-section"></section>
+
+                    <!-- Pullback Entry Zones -->
+                    <section class="section" id="pullback-section"></section>
+
+                    <!-- FII/DII Flow -->
+                    <section class="section" id="fii-dii-section"></section>
+
+                    <!-- Gap Analysis -->
+                    <section class="section" id="gap-section"></section>
+
+                    <!-- Index Correlation -->
+                    <section class="section" id="correlation-section"></section>
+
+                    <!-- Multi-Timeframe Predictions -->
+                    <section class="section">
+                        <h2 class="section-title">🎯 Multi-Timeframe Predictions</h2>
+                        <div id="predictions-container" class="predictions-grid"></div>
+                    </section>
+
+                    <!-- Agent Details (collapsible) -->
+                    <section class="section">
+                        <details class="collapsible">
+                            <summary>🤖 Agent Analysis Details</summary>
+                            <div id="agent-details" class="agent-details-grid"></div>
+                        </details>
+                    </section>
+                </div>
+
+                <!-- No Analysis Prompt -->
+                <div id="no-analysis-prompt" class="info-banner">
+                    👆 Click <strong>'Run Full Analysis'</strong> in the sidebar to generate predictions
+                </div>
+
+                <!-- Charts Section -->
+                <section class="section" id="charts-section">
+                    <h2 class="section-title">📊 Price Charts</h2>
+                    <div class="chart-container" id="price-chart"></div>
+                    <div class="chart-container chart-small" id="rsi-chart"></div>
+                </section>
+
+            </div>
+
+            <!-- ============ AGENTIC TAB ============ -->
+            <div id="tab-agentic" class="tab-content">
+                <h2 class="section-title">🤖 Agentic Intelligence</h2>
+                <div id="agentic-explainer"></div>
+                <section class="section">
+                    <h3>📊 Agent Activity Summary</h3>
+                    <div id="agentic-summary"></div>
+                </section>
+                <section class="section">
+                    <h3>📋 Event Log</h3>
+                    <div id="agentic-events"></div>
+                </section>
+            </div>
+
+            <!-- ============ TRADING RULES TAB ============ -->
+            <div id="tab-rules" class="tab-content">
+                <h2 class="section-title">⚙️ Trading Rules Configuration</h2>
+                <div class="info-banner" style="margin-bottom:20px;">Trading Rules are used in Rule-Based and Hybrid
+                    modes. Each rule defines conditions that trigger bullish or bearish signals.</div>
+                <div class="rules-toolbar">
+                    <select id="rules-category-filter" onchange="loadRules(this.value)">
+                        <option value="all">All Categories</option>
+                    </select>
+                    <button class="btn-secondary" onclick="showAddRuleForm()">➕ Add Custom Rule</button>
+                    <button class="btn-secondary" onclick="resetRules()">🔄 Reset to Defaults</button>
+                </div>
+                <div id="add-rule-form" class="add-rule-form" style="display:none;">
+                    <h3>Add Custom Rule</h3>
+                    <input type="text" id="new-rule-name" placeholder="Rule name">
+                    <input type="text" id="new-rule-desc" placeholder="Description">
+                    <input type="text" id="new-rule-condition" placeholder="Condition (e.g. rsi < 30)">
+                    <select id="new-rule-signal">
+                        <option value="bullish">Bullish</option>
+                        <option value="bearish">Bearish</option>
+                    </select>
+                    <input type="number" id="new-rule-weight" placeholder="Weight" value="1.0" step="0.1">
+                    <button class="btn-primary" onclick="addCustomRule()">Save Rule</button>
+                </div>
+                <div id="rules-list"></div>
+            </div>
+
+            <!-- ============ LEARNING TAB ============ -->
+            <div id="tab-learning" class="tab-content">
+                <h2 class="section-title">📚 Trading Education Center</h2>
+                <p class="section-desc">Learn the meaning behind every indicator and concept used in this prediction
+                    system.</p>
+                <div id="learning-category-tabs" class="learn-tabs"></div>
+                <div id="learning-topics-list"></div>
+                <hr class="divider">
+                <h3>📋 Quick Reference</h3>
+                <div id="quick-reference"></div>
+            </div>
+
+            <!-- ============ JOURNAL TAB ============ -->
+            <div id="tab-journal" class="tab-content">
+                <h2 class="section-title">📔 Trade Journal</h2>
+                <div class="journal-tabs">
+                    <button class="journal-sub-tab active" data-tab="log" onclick="switchJournalTab('log')">📝 Log
+                        Trade</button>
+                    <button class="journal-sub-tab" data-tab="positions" onclick="switchJournalTab('positions')">📊 Open
+                        Positions</button>
+                    <button class="journal-sub-tab" data-tab="history" onclick="switchJournalTab('history')">📜 Trade
+                        History</button>
+                    <button class="journal-sub-tab" data-tab="performance" onclick="switchJournalTab('performance')">📈
+                        Performance</button>
+                </div>
+
+                <!-- Log Trade Panel -->
+                <div id="journal-log" class="journal-panel active">
+                    <div id="log-trade-form" class="trade-form">
+                        <div class="form-row">
+                            <div class="form-group"><label>Segment</label><select id="trade-segment">
+                                    <option value="STOCK">Stock</option>
+                                    <option value="FUTURE">Future</option>
+                                </select></div>
+                            <div class="form-group"><label>Symbol</label><input type="text" id="trade-symbol"
+                                    placeholder="e.g. NIFTY"></div>
+                            <div class="form-group"><label>Direction</label><select id="trade-direction">
+                                    <option value="LONG">Long</option>
+                                    <option value="SHORT">Short</option>
+                                </select></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Entry Price</label><input type="number" id="trade-price"
+                                    placeholder="₹"></div>
+                            <div class="form-group"><label>Quantity</label><input type="number" id="trade-qty"
+                                    value="1"></div>
+                            <div class="form-group"><label>Lot Size</label><input type="number" id="trade-lots"
+                                    value="1"></div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group"><label>Stop Loss</label><input type="number" id="trade-sl"
+                                    placeholder="₹"></div>
+                            <div class="form-group"><label>Target</label><input type="number" id="trade-target"
+                                    placeholder="₹"></div>
+                        </div>
+                        <div class="form-group full-width"><label>Notes</label><textarea id="trade-notes" rows="2"
+                                placeholder="Trade notes..."></textarea></div>
+                        <button class="btn-primary" onclick="submitTrade()">📝 Log Trade</button>
+                    </div>
+                </div>
+
+                <!-- Open Positions Panel -->
+                <div id="journal-positions" class="journal-panel">
+                    <table class="positions-table">
+                        <thead>
+                            <tr>
+                                <th>Symbol</th>
+                                <th>Segment</th>
+                                <th>Direction</th>
+                                <th>Entry</th>
+                                <th>Qty</th>
+                                <th>Stop Loss</th>
+                                <th>P&L</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="positions-table-body">
+                            <tr>
+                                <td colspan="8" class="muted-text" style="text-align:center;padding:20px;">No open
+                                    positions</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Trade History Panel -->
+                <div id="journal-history" class="journal-panel">
+                    <div id="history-list">
+                        <p class="muted-text" style="text-align:center;padding:20px;">No closed trades yet</p>
+                    </div>
+                </div>
+
+                <!-- Performance Panel -->
+                <div id="journal-performance" class="journal-panel">
+                    <div class="perf-grid">
+                        <div class="perf-card">
+                            <div class="perf-label">Total Trades</div>
+                            <div class="perf-value" id="perf-total-trades">0</div>
+                        </div>
+                        <div class="perf-card">
+                            <div class="perf-label">Win Rate</div>
+                            <div class="perf-value" id="perf-win-rate">N/A</div>
+                        </div>
+                        <div class="perf-card">
+                            <div class="perf-label">Total P&L</div>
+                            <div class="perf-value" id="perf-total-pnl">₹0</div>
+                        </div>
+                        <div class="perf-card">
+                            <div class="perf-label">Profit Factor</div>
+                            <div class="perf-value" id="perf-profit-factor">—</div>
+                        </div>
+                        <div class="perf-card">
+                            <div class="perf-label">Avg Win</div>
+                            <div class="perf-value" id="perf-avg-win">—</div>
+                        </div>
+                        <div class="perf-card">
+                            <div class="perf-label">Avg Loss</div>
+                            <div class="perf-value" id="perf-avg-loss">—</div>
+                        </div>
+                        <div class="perf-card">
+                            <div class="perf-label">Best Trade</div>
+                            <div class="perf-value" id="perf-best-trade">—</div>
+                        </div>
+                        <div class="perf-card">
+                            <div class="perf-label">Worst Trade</div>
+                            <div class="perf-value" id="perf-worst-trade">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="modal">
+        <div class="modal-content">
+            <h2>🔐 Login</h2>
+            <form onsubmit="handleLogin(event)">
+                <input type="text" id="login-username" placeholder="Username" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit" class="btn-primary">Login</button>
+                <p class="guest-link" onclick="guestLogin()">Continue as Guest →</p>
+            </form>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay" style="display:none;">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <p id="loading-text">Running multi-agent analysis...</p>
+            <div class="loading-steps">
+                <div class="step" id="step-fetch">📡 Fetching data...</div>
+                <div class="step" id="step-planner">📋 Planner Agent...</div>
+                <div class="step" id="step-validator">✅ Validator Agent...</div>
+                <div class="step" id="step-backtester">🔬 Backtester Agent...</div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/rules.js"></script>
+    <script src="js/journal.js"></script>
+    <script src="js/learning.js"></script>
+    <script src="js/agentic.js"></script>
+    <script src="js/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,56 @@
+# ─── Python ───
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+*.whl
+
+# ─── Virtual Environments ───
+venv/
+.venv/
+ENV/
+
+# ─── Environment Variables ───
+.env
+!.env.example
+
+# ─── IDE / Editor ───
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ─── Data & Runtime Files ───
+data/predictions.json
+data/learnings.json
+data/outcomes.json
+data/users.json
+data/trading_rules.json
+data/nifty_cache.json
+data/news_cache.json
+data/trade_journal.db
+data/memory_db/
+
+# ─── Logs ───
+*.log
+logs/
+
+# ─── Testing ───
+.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# ─── OS Files ───
+.DS_Store
+*.DS_Store
+
+# ─── Personal Files ───
+*.pdf
